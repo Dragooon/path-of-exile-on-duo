@@ -46,18 +46,22 @@ generation, and the hideout near the 30 cap. Other devices and maps will differ.
 
 ## What you need
 
-- A Mac with Xcode 27 (Madeira's own builds use an Xcode 27 runner), Homebrew, Rust (rustup), and tens of GB of free
-  disk. The first build takes several hours.
+- A Mac with Xcode 27 (Madeira's own builds use an Xcode 27 runner), Homebrew, Rust from rustup (Homebrew's `rust`
+  package can't build for iOS), and 25 GB or more of free disk. The first build took about an hour in our test.
 - An iPhone and an Apple ID to sign the app with; a free one works with weekly re-signing (Madeira's
   [docs/JIT.md](https://github.com/willfaust/Madeira/blob/main/docs/JIT.md)).
 - JIT: StikDebug or Madeira's built-in setup (same document).
 - A Steam account with Path of Exile 2.
 
-## Not yet checked
+## What has been tested
 
-These steps have not been run end to end on a clean Mac. The clone and submodule steps were checked on 28 Nov 2026,
-and the changes themselves have run on the phone, but the full build from these instructions has not. [SETUP.md](SETUP.md)
-marks the steps nobody has run yet.
+On 29 Nov 2026 an agent followed [SETUP.md](SETUP.md) steps 1 to 4 in a fresh folder on a Mac (macOS 26.7.3,
+Xcode 27.1): the clone landed on the pinned commits, the ARM64EC shader compiler built in 5 minutes, and the app
+build produced a 228 MB `Madeira.ipa` in 52 minutes that Madeira's own check validated. One problem turned up
+(Homebrew's Rust shadowing rustup's), and SETUP.md now covers it.
+
+Not run from these instructions: signing, installing and the first start (steps 5 and 6). The changes themselves
+run on the iPhone Duo from builds made the same way.
 
 ## Licence
 

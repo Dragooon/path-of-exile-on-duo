@@ -1,7 +1,8 @@
 # Setup: build Madeira with the Path of Exile 2 changes and install it
 
-Run these steps on a Mac, in order. Each step says what to check before going on. Steps marked **not run yet**
-have not been run from these instructions on a clean Mac; the commands come from Madeira's own build scripts.
+Run these steps on a Mac, in order. Each step says what to check before going on. Steps 1 to 4 were run from
+these instructions in a fresh folder on a Mac on 29 Nov 2026 (macOS 26.7.3, Xcode 27.1) and produced a validated
+IPA. Steps 5 and 6 have not been run from these instructions; the changes themselves run on the iPhone Duo.
 
 Pinned commits (28 Nov 2026):
 
@@ -20,13 +21,23 @@ xcode-select -p                # must point at that Xcode, not only the command-
 brew --version                 # Homebrew; tools/build-ipa.sh installs the rest with it
 rustup --version               # Rust, for the in-app pairing library
 python3 --version
-df -h .                        # tens of GB free; 10 GB was too little in one build
+df -h .                        # 25 GB or more free: steps 2 to 4 used about 21 GB
 ```
 
-Then add the iOS target for Rust:
+Then add the iOS target for Rust and check that `cargo` is rustup's:
 
 ```sh
 rustup target add aarch64-apple-ios
+command -v cargo               # must be rustup's cargo, not /opt/homebrew/bin/cargo
+rustup which cargo             # where rustup's cargo is
+```
+
+Homebrew's `rust` package has no standard library for iOS. If `command -v cargo` shows Homebrew's, the app build
+fails in the pairing library with `can't find crate for core` (E0463). Put rustup's cargo first on PATH in the shell
+that runs the build:
+
+```sh
+export PATH="$(dirname "$(rustup which cargo)"):$PATH"
 ```
 
 If Xcode is missing or `xcode-select` points elsewhere, stop and ask the person. Installing Xcode needs their
@@ -47,7 +58,7 @@ git config submodule.FEX.url  https://github.com/Dragooon/FEX.git
 git submodule update --recursive --depth 1
 ```
 
-On 28 Nov 2026 this took 48 s and 1.1 GB (checked on Linux; the commands are the same on a Mac). Without the
+On 29 Nov 2026 this took 52 s on the test Mac (48 s and 1.1 GB on Linux the day before). Without the
 `--depth 1` options you get the full histories, which are much larger. If a later build step fails because it wants
 git history, run `git fetch --unshallow` in that repository.
 
@@ -57,10 +68,12 @@ Check:
 git submodule status        # wine 8a404df8193..., dxmt b6fa5344..., FEX e948dd11a..., no leading "-" or "+"
 ```
 
+It prints full 40-character hashes; the ones above are their first characters.
+
 `git submodule update --init` (which `tools/build-ipa.sh` runs again) keeps these URLs. `git submodule sync` would
 put Madeira's URLs back; don't run it.
 
-## 3. Optional: the native shader compiler (ARM64EC dxcompiler.dll) (not run yet)
+## 3. Optional: the native shader compiler (ARM64EC dxcompiler.dll)
 
 Path of Exile 2 compiles shaders at run time with Microsoft's x64 dxcompiler.dll, which then runs under emulation.
 This step builds the same compiler release (1.8.2407) as ARM64EC so it runs natively. Without it everything else
@@ -77,24 +90,26 @@ CMAKE="$PWD/../cmake3/bin/cmake" bash build/dxc-arm64ec/build.sh
 cp build/dxc-arm64ec/out/dxcompiler.dll app/Madeira/arm64ec-windows/dxcompiler.dll
 ```
 
-The script clones DXC v1.8.2407 with its submodules into `build/dxc-arm64ec/work` and prints the DLL's size and
-hash at the end.
+The venv goes in `../cmake3`, next to the Madeira checkout, not inside it. The script clones DXC v1.8.2407 with its
+submodules into `build/dxc-arm64ec/work` and prints the DLL's size and hash at the end. On 29 Nov 2026 the step took
+5 minutes and the DLL was 35,192,320 bytes.
 
-## 4. Build the app (not run yet from these instructions)
+## 4. Build the app
 
 ```sh
 ./tools/build-ipa.sh
 ```
 
 This installs Homebrew packages, downloads and checks the pinned llvm-mingw, builds Wine, FEX, DXMT, the D3D12
-runtime and the rest, and packages `dist/Madeira.ipa`. Madeira's `BUILDING.md` says the first run takes several
-hours; later runs take minutes. `JOBS=<n>` sets the parallelism.
+runtime and the rest, and packages `dist/Madeira.ipa`. On 29 Nov 2026 the first full build took 52 minutes on the
+test Mac; Madeira's `BUILDING.md` allows several hours on slower Macs. Later runs take minutes. `JOBS=<n>` sets the
+parallelism. Run it in the shell where `command -v cargo` shows rustup's cargo (step 1).
 
 Check:
 
 ```sh
-ls -l dist/Madeira.ipa
-python3 tools/build/runtime-components.py ipa dist/Madeira.ipa
+ls -l dist/Madeira.ipa                                         # about 228 MB
+python3 tools/build/runtime-components.py ipa dist/Madeira.ipa # prints "Validated complete IPA: dist/Madeira.ipa", exits 0
 ```
 
 If a step fails, stop and report the failing command and the last 50 lines of its output. Don't edit Madeira's
